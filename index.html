@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><title>KPI Social Centri Commerciali</title>
+<!doctype html><html lang="it"><head><title>GiOKri Intelligence – Social Monitor V3.0</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -69,6 +69,10 @@ td.wrap{white-space:normal;min-width:160px}
 .msg{font-size:13px;color:var(--ink2)}
 .badge{font-size:11px;color:var(--ink2);background:var(--track);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 [hidden]{display:none!important}
+</style><style id="v3-style">
+:root{--s1:#245486;--s2:#e58a42;--bg:#f4f6f9;--surf:#fff;--ink:#183b63;--ink2:#536579;--line:#dce4ec;--track:#edf2f7}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111820;--surf:#1a2531;--ink:#e7edf5;--ink2:#bac9d9;--line:#344454;--track:#263645;--s1:#5598dc}}
+body{margin:0;padding:0 16px 32px}.w{max-width:1450px;gap:14px}.top{background:#183b63;color:white;border-radius:0 0 12px 12px;padding:24px;margin:0 -4px}.top h1{font-size:27px}.top .sub{color:#dce7f3}.v3-brand{font-size:13px;font-weight:600;letter-spacing:1.5px;margin-bottom:8px;color:#c6d9ed}.v3-tag{font-size:13px;color:#dce7f3;margin:6px 0}.v3-filter{position:sticky;top:0;z-index:500;background:var(--bg);padding:12px 0 5px;border-bottom:1px solid var(--line)}.v3-nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 12px}.v3-nav button{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-weight:600;font-size:13px;cursor:pointer}.v3-nav button[aria-selected="true"]{background:#183b63;color:white;border-color:#183b63}.v3-panel{margin-top:16px}.v3-panel h2.v3-heading{font-size:22px;margin:0 0 4px}.v3-intro{font-size:14px;color:var(--ink2);margin:0 0 16px}.v3-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}.v3-grid>.c{margin:0!important}.v3-wide{grid-column:1/-1}.c h2{font-size:17px}.k{border-top:3px solid #2877b5}.v3-link{display:inline-block;margin:8px 12px 8px 0;color:var(--s1);font-weight:600}.v3-panel .map{height:clamp(340px,52vh,600px)}@media(max-width:650px){body{padding:0 10px 20px}.top{padding:18px 12px}.top h1{font-size:22px}.v3-filter{position:static}.v3-nav{flex-wrap:nowrap;overflow-x:auto}.v3-nav button{white-space:nowrap}.v3-grid{grid-template-columns:1fr}}
 </style></head><body><div class="w">
 <div class="top"><div><h1>KPI social dei centri commerciali</h1><p class="sub" id="sub">Caricamento dati…</p></div></div>
 <div id="app" hidden>
@@ -340,4 +344,33 @@ Promise.all([fetch('data.json',{cache:'no-cache'}).then(function(r){if(!r.ok)thr
 }).catch(function(e){$('sub').textContent='';$('state').textContent='Non riesco a caricare i dati ('+(e&&e.message||e)+'). Apri la pagina dal suo indirizzo pubblicato su GitHub Pages: dal file scaricato sul computer il browser non permette di leggere data.json.'});
 })();
 </script>
-</body></html>
+<script>
+(function(){
+'use strict';
+const app=document.getElementById('app');
+if(!app||document.getElementById('v3-nav'))return;
+const $=id=>document.getElementById(id);
+const defs=[
+['overview','Panoramica','Quadro generale, confronto tra centri e andamento delle interazioni.',['cc','anno','mese']],
+['geo','GeoMarketing','Provenienza geografica e bacini di utenza dei liker. Le fasce attuali sono 15, 20 e 30 minuti.',['map','isot','paese','citta']],
+['profile','Profilazione','Frequenza di interazione e profili dei liker secondo le soglie selezionate.',['prof']],
+['mix','Mix commerciale','Analisi delle insegne e della tipologia di pubblicazione.',['ins','tipo']],
+['communication','Comunicazione','Contenuti e analisi dei singoli post. Seleziona un post per filtrare anche le altre sezioni.',['cont','post']],
+['competition','Concorrenza','Sovrapposizione del pubblico digitale tra centri commerciali. Non equivale a cannibalizzazione commerciale dimostrata.',['ov']],
+['strategy','Strategie','Area prevista per integrare ricerca di mercato, analisi territoriale e sperimentazioni social.',[]],
+['data','Gestione dati','Aggiornamento dei dati e note metodologiche.',['note']]];
+const panels=new Map(), cards=new Map();
+for(const def of defs)for(const id of def[3]){const e=$(id);if(!e||!e.closest('.c'))throw Error('Pannello originale mancante: '+id);cards.set(id,e.closest('.c'));}
+const top=document.querySelector('.top>div');const brand=document.createElement('div');brand.className='v3-brand';brand.textContent='GIOKRI INTELLIGENCE';top.prepend(brand);top.querySelector('h1').textContent='Social Monitor – V3.0';const tag=document.createElement('p');tag.className='v3-tag';tag.textContent='Retail & Territory Intelligence';top.insertBefore(tag,$('sub'));
+const filter=document.createElement('div');filter.className='v3-filter';app.prepend(filter);for(const id of ['flt','per','chips'])filter.append($(id));
+const nav=document.createElement('nav');nav.id='v3-nav';nav.className='v3-nav';nav.setAttribute('aria-label','Sezioni Social Monitor');nav.setAttribute('role','tablist');filter.append(nav);filter.after($('kpis'));
+const oldGrids=Array.from(app.children).filter(e=>e.classList.contains('g'));
+for(const [id,label,desc,ids] of defs){const b=document.createElement('button');b.type='button';b.id='v3-tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','v3-panel-'+id);b.textContent=label;nav.append(b);const s=document.createElement('section');s.id='v3-panel-'+id;s.className='v3-panel';s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby',b.id);const heading=document.createElement('h2');heading.className='v3-heading';heading.textContent=label;s.append(heading);const p=document.createElement('p');p.className='v3-intro';p.textContent=desc;s.append(p);const g=document.createElement('div');g.className='v3-grid';s.append(g);for(const cid of ids){const card=cards.get(cid);if(['map','isot','prof','post','ov','note','mese'].includes(cid))card.classList.add('v3-wide');g.append(card);}if(id==='strategy'){const c=document.createElement('div');c.className='c v3-wide';c.innerHTML='<h2>Modulo in preparazione</h2><p>Le strategie territoriali e le sperimentazioni saranno integrate dopo la verifica della nuova struttura. Nessun risultato simulato viene presentato come reale.</p>';g.append(c);}if(id==='data'){const c=document.createElement('div');c.className='c v3-wide';c.innerHTML='<h2>Strumenti operativi</h2><p>Conversione locale del FoglioDB e gestione delle isocrone. Non pubblicare il file Excel originale né dati personali.</p><a class="v3-link" href="converti.html" target="_blank" rel="noopener">Convertitore Excel → JSON</a><a class="v3-link" href="isocrone.html" target="_blank" rel="noopener">Calcolo isocrone</a>';g.prepend(c);}app.append(s);panels.set(id,{s,b});b.addEventListener('click',()=>select(id));}
+for(const g of oldGrids)if(!g.children.length)g.remove();
+function select(id){for(const [k,{s,b}] of panels){s.hidden=k!==id;b.setAttribute('aria-selected',String(k===id));b.tabIndex=k===id?0:-1;}if(id==='geo'){requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));});}}
+nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const buttons=[...nav.querySelectorAll('button')];let i=buttons.indexOf(document.activeElement);if(i<0)return;e.preventDefault();i=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[i].click();buttons[i].focus();});
+// Wait for the original first render: Leaflet needs visible map containers for initial fit.
+function ready(){if(app.hidden)return;requestAnimationFrame(()=>requestAnimationFrame(()=>select('overview')));}
+if(app.hidden){const ob=new MutationObserver(()=>{if(!app.hidden){ob.disconnect();ready();}});ob.observe(app,{attributes:true,attributeFilter:['hidden']});}else ready();
+})();
+</script></body></html>
