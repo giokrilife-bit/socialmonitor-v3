@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><title>GiOKri Intelligence – Social Monitor V3.9.1</title>
+<!doctype html><html lang="it"><head><title>GiOKri Intelligence – Social Monitor V3.9.2</title>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -156,6 +156,29 @@ function bars(el,d,lab,o){o=o||{};var m=agg(rowsPass(d),d),a=sorted(m,d,o.by);
     return '<button class="row'+(s?' sel':'')+'" data-d="'+d+'" data-k="'+esc(keyAttr(k))+'" aria-pressed="'+!!s+'"><span class="n">'+esc(lab(k))+'</span><span class="tr"><i style="width:'+(v.n/mx*100)+'%"></i></span><em><b>'+fmt(v.n)+'</b>'+(o.nomedia?'':' · '+fmt1(me)+'/post')+'</em></button>'}).join(''):'<div class="empty">Nessun dato con i filtri attuali</div>'}
 
 /* ---------- render ---------- */
+function executive392(minutes){
+ const s=window.giokriSR38Last, g=window.GIOKRI_GEO, geo=window.giokriGeoLast;
+ if(!s?.enabled||!geo?.enabled)throw Error('Seleziona esclusivamente Le Centurie.');
+ if(active('cc').length)throw Error('Azzera tutti i filtri eccetto centro e periodo.');
+ if(s.fans<10)throw Error('Base inferiore a 10 liker identificati: esportazione bloccata.');
+ const all=rowsPass(null), min=5, banned=new Set(D.dict.cc.concat(['MIX']).map(x=>String(x).trim().toUpperCase()));
+ const months=new Map(), brands=new Map(), people=new Map(), posts=new Set();
+ const inc=(m,k,p,f)=>{if(!m.has(k))m.set(k,{n:0,p:new Set(),f:new Set()});const a=m.get(k);a.n++;a.p.add(p);if(f>=0)a.f.add(f);};
+ for(const i of all){const p=D.col.post[i],f=D.rf[i],b=D.col.insegna[i],name=D.dict.insegna[b];posts.add(p);inc(months,D.posts[p].date.slice(0,7),p,f);if(!name||banned.has(String(name).trim().toUpperCase()))continue;inc(brands,b,p,f);if(f>=0){if(!people.has(f))people.set(f,new Set());people.get(f).add(b);}}
+ const pairs=new Map();for(const bs of people.values()){const a=[...bs].sort((a,b)=>a-b);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const k=a[i]+','+a[j];pairs.set(k,(pairs.get(k)||0)+1);}}
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');const names=new Map(), ids=new Map(), stats=new Map();
+ for(const d of g.dem){const k=norm(d.name);if(!names.has(k))names.set(k,[]);names.get(k).push(d.code);}
+ geo.cities.forEach((name,i)=>{const a=names.get(norm(name));if(a?.length===1){if(!ids.has(a[0]))ids.set(a[0],[]);ids.get(a[0]).push(i);}});const lookup=new Map([...ids].filter(([,v])=>v.length===1).map(([k,v])=>[v[0],k]));
+ for(const [city,f] of geo.rows){const code=lookup.get(city);if(!code)continue;if(!stats.has(code))stats.set(code,{n:0,f:new Set()});const a=stats.get(code);a.n++;if(f>=0)a.f.add(f);}
+ const ix=[5,10,15,20,25,30].indexOf(minutes), rows=g.dem.filter(d=>(g.shares[d.code]||[])[ix]>0), eligible=rows.filter(d=>Number.isFinite(d.pop)&&d.pop>0), bp=eligible.reduce((n,d)=>n+d.pop,0), bf=eligible.reduce((n,d)=>n+(stats.get(d.code)?.f.size||0),0), bn=eligible.reduce((n,d)=>n+(stats.get(d.code)?.n||0),0), avg=bf?bn/bf:null;
+ const towns=rows.map(d=>{const a=stats.get(d.code), f=a?.f.size||0,n=a?.n||0, pop=Number.isFinite(d.pop)&&d.pop>0?d.pop:null, ok=f>=min&&bf>=10&&pop!==null&&bp>0;const irt=ok?100*(f/bf)/(pop/bp):null, iii=ok?n/f:null;const strategy=!ok||avg===null||iii===avg||(irt>=80&&irt<=120)?'Conoscere':irt>120?(iii>avg?'Consolidare':'Fidelizzare'):(iii>avg?'Sviluppare':'Attivare');return {code:d.code,name:d.name,pop,likes:ok?n:null,fans:ok?f:null,irt,iii,strategy:ok?strategy:null};});
+ const codes=new Set(rows.map(d=>d.code));const round=x=>Math.round(x*100)/100;
+ const safeGroup=(arr,base)=>{const low=arr.filter(r=>r[1]>0&&r[1]<min).length;return arr.map(r=>[r[0],low?null:r[1]]);};
+ const content=Array.from(agg(all,'contenuto'),([k,a])=>({name:D.dict.contenuto[k]||'Non disponibile',likes:a.n,posts:a.p.size})).sort((a,b)=>b.likes-a.likes);
+ return {schema:'giokri-social-executive-v1',center:'Le Centurie',generatedAt:new Date().toISOString(),period:{from:R.from||s.min,to:R.to||s.max,observedFrom:s.min,observedTo:s.max},kpi:{likes:s.total,fans:s.fans,posts:s.posts,commercial:s.commercial,recurring:s.freq[1][1]+s.freq[2][1],assiduous:s.freq[2][1],transversal:s.trans.slice(1).reduce((n,r)=>n+r[1],0),comments:[...posts].reduce((n,p)=>n+(Number(D.posts[p].com)||0),0),shares:[...posts].reduce((n,p)=>n+(Number(D.posts[p].sh)||0),0)},frequency:safeGroup(s.freq,s.fans),transversality:safeGroup(s.trans,s.commercial),months:[...months].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,a])=>({month,likes:a.n,posts:a.p.size})),content,brands:[...brands].filter(([,a])=>a.f.size>=min).map(([b,a])=>({name:D.dict.insegna[b],likes:a.n,posts:a.p.size,fans:a.f.size})).sort((a,b)=>b.likes-a.likes),affinities:[...pairs].filter(([,n])=>n>=min).map(([key,n])=>{const [a,b]=key.split(',').map(Number);return {a:D.dict.insegna[a],b:D.dict.insegna[b],shared:n,jaccard:round(100*n/(brands.get(a).f.size+brands.get(b).f.size-n))};}).sort((a,b)=>b.shared-a.shared).slice(0,30),territory:{minutes,viewBox:g.viewBox,paths:g.paths.filter(p=>codes.has(p.code)).map(p=>({code:p.code,d:p.d})),towns,notes:'Residenti dei comuni interi. IRT calcolato sulla base completa del bacino; valori comunali non esposti sotto 5 liker o con base insufficiente.'},notes:['Solo aggregati social, nessun identificativo individuale, nessun dato della ricerca DEMO.','Post monitorati, non necessariamente tutti quelli pubblicati.','Soglia di pubblicazione 5 liker per comuni, insegne e coppie; non costituisce garanzia di anonimato.','Esportazione da verificare prima della pubblicazione; periodi sovrapposti possono consentire inferenze.']};
+}
+window.giokriExecutive392=executive392;
+
 function render(refit){
   computeSeg();
   var dict=D.dict,all=rowsPass(null),posts=D.posts;
@@ -367,7 +390,7 @@ const defs=[
 ['data','Gestione dati','Aggiornamento dei dati e note metodologiche.',['note']]];
 const panels=new Map(), cards=new Map();
 for(const def of defs)for(const id of def[3]){const e=$(id);if(!e||!e.closest('.c'))throw Error('Pannello originale mancante: '+id);cards.set(id,e.closest('.c'));}
-const top=document.querySelector('.top>div');const brand=document.createElement('div');brand.className='v3-brand';brand.textContent='GIOKRI INTELLIGENCE';top.prepend(brand);top.querySelector('h1').textContent='Social Monitor – V3.9.1';const tag=document.createElement('p');tag.className='v3-tag';tag.textContent='Retail & Territory Intelligence';top.insertBefore(tag,$('sub'));
+const top=document.querySelector('.top>div');const brand=document.createElement('div');brand.className='v3-brand';brand.textContent='GIOKRI INTELLIGENCE';top.prepend(brand);top.querySelector('h1').textContent='Social Monitor – V3.9.2';const tag=document.createElement('p');tag.className='v3-tag';tag.textContent='Retail & Territory Intelligence';top.insertBefore(tag,$('sub'));
 const filter=document.createElement('div');filter.className='v3-filter';app.prepend(filter);for(const id of ['flt','per','chips'])filter.append($(id));
 const nav=document.createElement('nav');nav.id='v3-nav';nav.className='v3-nav';nav.setAttribute('aria-label','Sezioni Social Monitor');nav.setAttribute('role','tablist');filter.append(nav);filter.after($('kpis'));
 const oldGrids=Array.from(app.children).filter(e=>e.classList.contains('g'));
@@ -531,4 +554,5 @@ get.onclick=async()=>{if(!window.giokriGeoLast?.enabled){message.textContent='Se
 
 window.giokriSR38Update=paint;paint();
 })();
+</script><script>(function(){const panel=document.querySelector('#v3-panel-data .v3-grid');if(!panel)return;const e=document.createElement('div');e.className='c v3-wide';e.innerHTML='<h2>Esportazione Social Monitor Executive</h2><p>Seleziona soltanto Le Centurie e il periodo. Gli altri filtri devono essere azzerati. Esporta esclusivamente aggregati social; nessun dato della ricerca DEMO e nessun identificativo individuale.</p><label>Bacino territoriale <select id="ex392basin"><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option selected>30</option></select> minuti</label> <button class="btn" id="ex392go">Esporta dati Executive</button><p id="ex392status" aria-live="polite"></p><p>Verificare gli aggregati e autorizzare la pubblicazione prima del caricamento sul repository Executive. La soglia minima non garantisce anonimato.</p>';panel.prepend(e);e.querySelector('#ex392go').onclick=()=>{const status=e.querySelector('#ex392status');try{const d=window.giokriExecutive392(+e.querySelector('#ex392basin').value);if(!confirm('Esportare gli aggregati social del periodo '+d.period.from+' – '+d.period.to+'?'))return;const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='executive-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);status.textContent='File generato: '+d.kpi.likes+' like, '+d.kpi.fans+' liker, '+d.months.length+' mesi, '+d.territory.towns.length+' comuni nel bacino. Verificare prima della pubblicazione.';}catch(err){status.textContent='Esportazione non riuscita: '+err.message;}};})();
 </script></body></html>
